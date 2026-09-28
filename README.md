@@ -7,9 +7,9 @@ It is split into:
 - `riggc` - compiler
 - `rigg` - CLI and project orchestration tool
 - `core` - standard library for the Rigg language
-- `examples` - examples of rigg being used
+- `examples` - examples of Rigg being used
 
-Check individual READMEs for more information on each of these components and how to contribute and use them.
+Check the READMEs for more information on each component and how to use it.
 
 <details>
 <summary>
@@ -20,10 +20,10 @@ Check individual READMEs for more information on each of these components and ho
 
 ### Philosophy 
 
-The `rigg` languages philosophy in its most basic form is to make **a project as easily scannable and understandable as possible**. It tries to accomplish that through the `project.meta` dependency tree aswell as `concepts` and the fact that the public api is defined by the files inside those `concepts.
+The `rigg` language's goal is to make **a project as easily scannable and understandable as possible**. It accomplishes this through the `project.meta` dependency tree as well as `concepts`.
 
 ### What is a concept?
-A concept is a folder containing `.fn` and maybe `.impl` files. Each `.fn` file is a public function accessible by other concepts e.g. the main concept. Inside the `.fn` files **one** function must be defined by the name of the file e.g. `add.fn` needs `add` to be a function otherwise a compilation error is "thrown". In `.impl` files on the otherhand all defined functions are accessible by the concept exclusively. Throwing this all together it could look like:
+A concept is a folder containing `.fn` and `.impl` files. Each `.fn` file is a public function accessible by other concepts, e.g., the main concept. Inside the `.fn` files, **one** function must be defined with the name of the file; e.g., `add.fn` needs `add` to be a function; otherwise, a compilation error is thrown. In `.impl` files, on the other hand, all defined functions are accessible by the concept exclusively. Putting this all together, it could look like:
 ```
 main.fn
 math/
@@ -31,27 +31,27 @@ math/
   sub.fn
   normalize.impl
 ```
-then main.fn can call `add` and `sub` but not what `normalize` defines. `main.fn` is special because its the entrypoint but it is also a concept at its most basic form.
+Then main.fn can call `add` and `sub` but not what `normalize` defines. `main.fn` is special because it's the entry point, but it is also a concept like the rest.
 
 ### `project.meta` and `project.toml`???
-Both might seem like a similar thing but they serve a different purpose, beginning with the more simple one `project.toml` defines all the metadata for the project aswell as the compile details e.g. optimzation level.
+Both sound like the same thing but serve a different purpose in the project. Beginning with `project.toml`, it defines all the project's metadata, e.g., the compilation details.
 
-`project.meta` is a file that describes the relationships of concepts to eachother. It will tell you what depends on what and how to think about the codebase. Sticking to our basic `math/` example a `project.meta` could look like this:
+`project.meta` describes the relationships of concepts to each other. It will tell you what depends on what and how to think about the codebase. Sticking to our basic `math/` example, a `project.meta` could look like this:
 ```
 math
 
 main:
 -> math
 ```
-That tells you math doesn't depend on anything and main requires math. The compiler automatically stops circular dependcies and all that stuff.
+That communicates that `math` doesn't depend on anything, but `main` requires `math`. Circular dependencies are not allowed.
 
 ### Core library
-The core library contains branches like `core_io` and `core_str`. The core library is similar to the standard library of many othe langauges, it provides you functions like `println` and `concat`. Core libraries are written in `rigg` and are concepts just like any you could write. They do however extern to the c standard library quite often. Currently the core libraries need to be symlinked relatively currently but in the newr future you should just be able to run `rigg add core_xxxx` 
+The core library contains branches like `core_io` and `core_str`.It provides functions like `println` and `concat`, these are helpful for creating programs. Core libraries are written in `rigg` and are concepts. To include core libraries inside of your projects, run `rigg add core_XXXX`
 
 ### Examples and Syntax
-Since the language is always adapting currently im not going to write too many examples in here, refer to [examples/README.md](./examples/README.md) for more examples. Also check out [riggc/README.md](./riggc/README.md) for a super in depth description of **everything** rigg.
+Since the language is always adapting, refer to [examples/README.md](./examples/README.md) for more advanced examples. Also check out [riggc/README.md](./riggc/README.md) for an in-depth description of all available features and a more detailed syntax explanation.
 
-For now ill just leave you with a calculator:
+Calculator written in rigg:
 ```
 fn main()
 {
@@ -93,7 +93,7 @@ fn main()
 
 }
 ```
-That code of course needs the `core_io` and `core_str` concepts. Check out [this](./examples/calc/) for the full version.
+This code relies on the core concepts, `core_io` and `core_str`. Check out [this](./examples/calc/) for the full Project file with the required boilerplate.
 </details>
 
 
