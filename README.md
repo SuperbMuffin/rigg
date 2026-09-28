@@ -8,6 +8,7 @@ It is split into:
 - `rigg` - CLI and project orchestration tool
 - `core` - standard library for the Rigg language
 - `examples` - examples of Rigg being used
+- `runtime` - The runtime functions for Rigg
 
 Check the READMEs for more information on each component and how to use it.
 
