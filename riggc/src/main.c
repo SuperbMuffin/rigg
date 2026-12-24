@@ -25,8 +25,7 @@ static int is_opt_flag(const char *arg)
 
 static double elapsed_secs(const struct timespec *start, const struct timespec *end)
 {
-  return (double) (end->tv_sec - start->tv_sec) +
-         (double) (end->tv_nsec - start->tv_nsec) / 1e9;
+  return (double) (end->tv_sec - start->tv_sec) + (double) (end->tv_nsec - start->tv_nsec) / 1e9;
 }
 
 static const char *project_label(const char *root)
