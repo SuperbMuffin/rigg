@@ -6,16 +6,20 @@
 
 #include "diag.h"
 
+#include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #define C_RED "\033[1;31m"
+#define C_GREEN "\033[1;32m"
 #define C_CYAN "\033[1;36m"
 #define C_ARROW "\033[0;36m"
 #define C_BOLD "\033[1m"
 #define C_DIM "\033[2m"
 #define C_RESET "\033[0m"
+
+#define STATUS_WIDTH 12
 
 int diag_use_color(void)
 {
@@ -39,6 +43,23 @@ int diag_use_color(void)
 
   cached = isatty(fileno(stderr));
   return cached;
+}
+
+void diag_status(const char *status, const char *fmt, ...)
+{
+  char label[STATUS_WIDTH + 1];
+  snprintf(label, sizeof(label), "[%s]", status);
+
+  if (diag_use_color())
+    fprintf(stderr, C_GREEN "%-*s" C_RESET " ", STATUS_WIDTH, label);
+  else
+    fprintf(stderr, "%-*s ", STATUS_WIDTH, label);
+
+  va_list ap;
+  va_start(ap, fmt);
+  vfprintf(stderr, fmt, ap);
+  va_end(ap);
+  fputc('\n', stderr);
 }
 
 void diag_print_error(FILE *out, const char *code, const char *message)

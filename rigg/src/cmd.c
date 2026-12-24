@@ -4,6 +4,7 @@
 #include "toml.h"
 
 #include <errno.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,51 @@
 #ifndef RIGG_CORE_PATH
 #define RIGG_CORE_PATH "/usr/local/share/rigg/core"
 #endif
+
+#define C_GREEN "\033[1;32m"
+#define C_RESET "\033[0m"
+#define STATUS_WIDTH 12
+
+static int use_color(void)
+{
+  static int cached = -1;
+  if (cached >= 0)
+    return cached;
+
+  const char *force = getenv("FORCE_COLOR");
+  if (force && force[0] != '\0' && strcmp(force, "0") != 0)
+  {
+    cached = 1;
+    return cached;
+  }
+
+  const char *no_color = getenv("NO_COLOR");
+  if (no_color && no_color[0] != '\0')
+  {
+    cached = 0;
+    return cached;
+  }
+
+  cached = isatty(fileno(stderr));
+  return cached;
+}
+
+static void status(const char *verb, const char *fmt, ...)
+{
+  char label[STATUS_WIDTH + 1];
+  snprintf(label, sizeof(label), "[%s]", verb);
+
+  if (use_color())
+    fprintf(stderr, C_GREEN "%-*s" C_RESET " ", STATUS_WIDTH, label);
+  else
+    fprintf(stderr, "%-*s ", STATUS_WIDTH, label);
+
+  va_list ap;
+  va_start(ap, fmt);
+  vfprintf(stderr, fmt, ap);
+  va_end(ap);
+  fputc('\n', stderr);
+}
 
 static int mkdir_p(const char *path)
 {
@@ -155,7 +201,7 @@ int cmd_init(const char *dir)
   if (scaffold(dir, name) < 0)
     return 1;
 
-  printf("initialized project '%s'\n", name);
+  status("Created", "project '%s'", name);
   return 0;
 }
 
@@ -184,7 +230,7 @@ int cmd_new(const char *name)
   if (scaffold(dir, name) < 0)
     return 1;
 
-  printf("created project '%s'\n", name);
+  status("Created", "project '%s'", name);
   return 0;
 }
 
@@ -243,7 +289,7 @@ int cmd_add(const char *dir, int argc, char **argv)
     }
   }
 
-  printf("added %d core library link(s)\n", argc - 2);
+  status("Added", "%d core library link%s", argc - 2, argc - 2 == 1 ? "" : "s");
   return 0;
 }
 
@@ -274,7 +320,10 @@ int cmd_build(const char *dir, BuildFlags flags)
     }
   }
 
-  printf("built '%s'\n", toml.name);
+  if (toml.version[0])
+    status("Built", "%s v%s → build/%s", toml.name, toml.version, toml.name);
+  else
+    status("Built", "%s → build/%s", toml.name, toml.name);
   return 0;
 }
 

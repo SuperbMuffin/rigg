@@ -3,6 +3,7 @@
  */
 
 #include "codegen.h"
+#include "diag.h"
 #include "parser.h"
 #include "project.h"
 #include "util.h"
@@ -1860,6 +1861,53 @@ static int run_cmd(const char *cmd)
   return rc;
 }
 
+static void describe_concept_files(const Concept *c, char *buf, size_t cap)
+{
+  if (c->file_count <= 0)
+  {
+    snprintf(buf, cap, "no source files");
+    return;
+  }
+
+  if (c->file_count == 1)
+  {
+    snprintf(buf, cap, "%s", c->files[0].rel_path);
+    return;
+  }
+
+  if (c->file_count <= 3)
+  {
+    size_t pos = 0;
+    for (int i = 0; i < c->file_count; i++)
+    {
+      int n = snprintf(buf + pos, cap - pos, "%s%s", i ? ", " : "", c->files[i].rel_path);
+      if (n < 0 || (size_t) n >= cap - pos)
+      {
+        snprintf(buf, cap, "%d files", c->file_count);
+        return;
+      }
+      pos += (size_t) n;
+    }
+    return;
+  }
+
+  int fn = 0, impl = 0;
+  for (int i = 0; i < c->file_count; i++)
+  {
+    if (c->files[i].kind == FILE_FN)
+      fn++;
+    else
+      impl++;
+  }
+
+  if (fn && impl)
+    snprintf(buf, cap, "%d files · %d fn, %d impl", c->file_count, fn, impl);
+  else if (fn)
+    snprintf(buf, cap, "%d files · %d fn", c->file_count, fn);
+  else
+    snprintf(buf, cap, "%d files · %d impl", c->file_count, impl);
+}
+
 static int build(const Project *proj, const char *ir_dir, const char *out_path,
                  const CodegenOptions *opts)
 {
@@ -1892,9 +1940,16 @@ int codegen_run(const Project *proj, const CodegenOptions *opts)
   snprintf(ir_dir, sizeof(ir_dir), "%s/build/ir", proj->root);
   mkdir_p(ir_dir);
 
+  const char *verb = opts->emit_ir_only ? "Emitting" : "Compiling";
+
   for (int i = 0; i < proj->concept_count; i++)
   {
-    char *out_path = xsprintf("%s/%s.ll", ir_dir, proj->concepts[i].name);
+    const Concept *c = &proj->concepts[i];
+    char files[256];
+    describe_concept_files(c, files, sizeof(files));
+    diag_status(verb, "%s (%s)", c->name, files);
+
+    char *out_path = xsprintf("%s/%s.ll", ir_dir, c->name);
     int bounds_check = !opts->unsafe;
     int rc = emit_concept(proj, i, out_path, opts->target_triple, bounds_check);
     free(out_path);
@@ -1904,6 +1959,9 @@ int codegen_run(const Project *proj, const CodegenOptions *opts)
 
   if (opts->emit_ir_only)
     return 0;
+
+  diag_status("Linking", "binary (%d concept%s + runtime)", proj->concept_count,
+              proj->concept_count == 1 ? "" : "s");
 
   char *out_path = xsprintf("%s/build/out", proj->root);
   int rc = build(proj, ir_dir, out_path, opts);

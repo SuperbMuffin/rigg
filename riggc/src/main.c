@@ -5,10 +5,14 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include "codegen.h"
+#include "diag.h"
 #include "project.h"
 #include "sema.h"
+
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
+#include <unistd.h>
 
 static int is_opt_flag(const char *arg)
 {
@@ -17,6 +21,41 @@ static int is_opt_flag(const char *arg)
   if (strcmp(arg, "-Ofast") == 0)
     return 1;
   return 0;
+}
+
+static double elapsed_secs(const struct timespec *start, const struct timespec *end)
+{
+  return (double) (end->tv_sec - start->tv_sec) +
+         (double) (end->tv_nsec - start->tv_nsec) / 1e9;
+}
+
+static const char *project_label(const char *root)
+{
+  static char cwd[4096];
+
+  if (strcmp(root, ".") == 0)
+  {
+    if (getcwd(cwd, sizeof(cwd)))
+    {
+      const char *slash = strrchr(cwd, '/');
+      if (slash && slash[1])
+        return slash + 1;
+      return cwd;
+    }
+    return "project";
+  }
+
+  const char *slash = strrchr(root, '/');
+  if (slash && slash[1])
+    return slash + 1;
+  return root;
+}
+
+static const char *opt_profile(const char *opt_level)
+{
+  if (!opt_level || !opt_level[0] || strcmp(opt_level, "-O0") == 0)
+    return "unoptimized";
+  return "optimized";
 }
 
 int main(int argc, char **argv)
@@ -41,9 +80,16 @@ int main(int argc, char **argv)
       root = argv[i];
   }
 
+  struct timespec t0, t1;
+  clock_gettime(CLOCK_MONOTONIC, &t0);
+
   Project proj;
   if (project_load(&proj, root) < 0)
     return 1;
+
+  const char *label = project_label(proj.root);
+  diag_status("Checking", "%s (%d concept%s)", label, proj.concept_count,
+              proj.concept_count == 1 ? "" : "s");
 
   SemaResult result;
   sema_check(&proj, &result);
@@ -60,6 +106,8 @@ int main(int argc, char **argv)
 
   if (check_only)
   {
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+    diag_status("Finished", "`check` in %.2fs", elapsed_secs(&t0, &t1));
     project_free(&proj);
     return 0;
   }
@@ -82,6 +130,14 @@ int main(int argc, char **argv)
                          .opt_level = opt_level,
                          .unsafe = unsafe};
   int rc = codegen_run(&proj, &opts);
+
+  clock_gettime(CLOCK_MONOTONIC, &t1);
+  if (rc == 0)
+  {
+    const char *mode = emit_ir ? "emit-ir" : "build";
+    diag_status("Finished", "`%s` [%s] in %.2fs", mode, opt_profile(opt_level),
+                elapsed_secs(&t0, &t1));
+  }
 
   project_free(&proj);
   return rc != 0 ? 1 : 0;
